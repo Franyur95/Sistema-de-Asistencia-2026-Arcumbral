@@ -1,7 +1,8 @@
 <?php
 require __DIR__ . '/bootstrap.php';
 $b = body();
-if (!hash_equals(ajuste('token_agente'), (string)($b['token'] ?? ''))) out(['error' => 'Token inválido'], 403);
+$tok = ajuste('token_agente');
+if ($tok === '' || !hash_equals($tok, (string)($b['token'] ?? ''))) out(['error' => 'Token inválido'], 403);
 
 $macs = [];
 foreach (array_slice((array)($b['macs'] ?? []), 0, 1000) as $m) { $n = norm_mac((string)$m); if ($n) $macs[$n] = 1; }

@@ -99,3 +99,50 @@ function registrar(string $codigo, int $materiaId, string $metodo): string {
   $st->execute([$codigo, $materiaId, date('Y-m-d'), date('Y-m-d H:i:s'), $metodo]);
   return $st->rowCount() ? 'registrada' : 'duplicada';
 }
+
+// ---------- Dispositivo vinculado (un alumno = un celular) ----------
+// El servidor le entrega a cada navegador una cookie secreta (sia_dev). Se guarda solo su hash.
+// Regla: un dispositivo pertenece a UN alumno y un alumno usa UN dispositivo.
+function token_dispositivo(): string {
+  $t = $_COOKIE['sia_dev'] ?? '';
+  if (preg_match('/^[a-f0-9]{64}$/', $t)) return $t;
+  $t = bin2hex(random_bytes(32));
+  setcookie('sia_dev', $t, ['expires' => time() + 3 * 365 * 86400, 'path' => '/', 'httponly' => true,
+                            'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
+  $_COOKIE['sia_dev'] = $t;
+  return $t;
+}
+// Devuelve null si todo está bien, o el mensaje de error.
+// $estricto = false (login) -> solo impide usar el celular de OTRO alumno (se puede mirar el panel desde una PC).
+// $vincular = true -> si ni el alumno ni el dispositivo están vinculados, los vincula (solo al marcar presente).
+function verificar_dispositivo(string $codigo, bool $vincular, bool $estricto = true): ?string {
+  global $pdo;
+  $hash = hash('sha256', token_dispositivo());
+
+  $st = $pdo->prepare('SELECT codigo FROM dispositivos WHERE token_hash = ?');
+  $st->execute([$hash]);
+  $dueno = $st->fetchColumn();
+  if ($dueno !== false && $dueno !== $codigo)
+    return 'Este celular ya está vinculado a otro alumno. Cada alumno debe usar su propio dispositivo.';
+  if (!$estricto) return null;   // al ingresar solo se bloquea el celular ajeno; marcar presente exige el celular propio
+
+  $st = $pdo->prepare('SELECT token_hash FROM dispositivos WHERE codigo = ?');
+  $st->execute([$codigo]);
+  $suyo = $st->fetchColumn();
+  if ($suyo !== false) {
+    if (!hash_equals($suyo, $hash))
+      return 'Tu cuenta está vinculada a otro dispositivo. Si cambiaste de celular, pedile al administrador que libere el vínculo.';
+    $pdo->prepare('UPDATE dispositivos SET ultimo_uso = NOW() WHERE codigo = ?')->execute([$codigo]);
+    return null;
+  }
+  if ($vincular) {
+    try {
+      $pdo->prepare('INSERT INTO dispositivos (token_hash, codigo, agente, creado, ultimo_uso) VALUES (?,?,?,NOW(),NOW())')
+          ->execute([$hash, $codigo, substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200)]);
+    } catch (PDOException $e) {
+      if ($e->getCode() === '23000') return 'Este celular o esta cuenta ya están vinculados a otro dispositivo.';
+      throw $e;
+    }
+  }
+  return null;
+}

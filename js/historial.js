@@ -37,7 +37,7 @@ function descargarPDF() {
 function exportarCSV() {
   if (!actual.length) return alert('No hay datos para exportar.');
   const q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-  let csv = 'Fecha,Hora,Código,Nombre,Materia,Método\n';
+  let csv = 'Fecha,Hora,Código,Nombre,Materia,Estado,Método\n';
   actual.forEach(a => {
     const d = new Date(a.fecha.replace(' ', 'T'));
     csv += [d.toLocaleDateString('es-AR'), d.toLocaleTimeString('es-AR'), a.codigo, a.nombre, a.materia, a.estado === 'AUSENTE' ? 'Inasistencia' : 'Presente', a.metodo].map(q).join(',') + '\n';

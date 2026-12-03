@@ -1,0 +1,8 @@
+# Seguridad básica para hosting Apache
+Options -Indexes
+
+# No servir carpetas internas ni archivos sensibles
+RedirectMatch 404 "(^|/)(\.git|sql|agente|lib)(/|$)"
+<FilesMatch "(^\.|config\.php$|\.(sql|md|log|bak|backup)$)">
+  Require all denied
+</FilesMatch>

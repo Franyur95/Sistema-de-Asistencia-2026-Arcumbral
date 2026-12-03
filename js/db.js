@@ -23,7 +23,8 @@ const DB = {
   listar:    t => api('api/crud.php?t=' + t),
   guardar:   (t, data, pk) => api('api/crud.php?t=' + t, { accion: 'guardar', pk: pk ?? null, data }),
   eliminar:  (t, pk) => api('api/crud.php?t=' + t, { accion: 'eliminar', pk }),
-  resetClave:(t, pk) => api('api/crud.php?t=' + t, { accion: 'reset_clave', pk })
+  resetClave:(t, pk) => api('api/crud.php?t=' + t, { accion: 'reset_clave', pk }),
+  liberarDispositivo: pk => api('api/crud.php?t=estudiantes', { accion: 'liberar_dispositivo', pk })
 };
 
 function etiquetaCurso(c) { return c ? `${c.anio}° ${c.division} - ${c.carrera}` : 'Sin curso'; }

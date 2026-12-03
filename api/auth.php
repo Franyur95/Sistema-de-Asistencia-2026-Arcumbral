@@ -11,6 +11,10 @@ if ($a === 'login') {
     sleep(1); // frena fuerza bruta
     out(['error' => 'Usuario o contraseña incorrectos'], 401);
   }
+  if ($u['rol'] === 'alumno') { // el celular no puede entrar con la cuenta de otro alumno
+    $err = verificar_dispositivo((string)$u['estudiante_codigo'], false, false);
+    if ($err) out(['error' => $err], 403);
+  }
   session_regenerate_id(true);
   $_SESSION['uid'] = $u['id'];
   out(['usuario' => publico($u)]);

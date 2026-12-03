@@ -1,34 +1,43 @@
 # Sistema de Asistencia ARCUMBRAL
 
-Sistema web para administrar cursos, materias, profesores y estudiantes, registrar presentes e inasistencias y consultar o descargar informes de asistencia en PDF.
+Sistema web del **I.E.S. N° 11 – Jujuy** para administrar cursos, materias, profesores y alumnos, registrar presentes e inasistencias y descargar informes de asistencia.
+
+Hecho con **PHP + MySQL** (backend en `api/`) y **HTML + JavaScript** (pantallas), sin frameworks. Los PDF se generan con la librería FPDF incluida en `lib/`.
+
+---
 
 ## 1. Funciones principales
 
-- Administración de cursos, profesores, materias y estudiantes.
-- Creación de usuarios de acceso para profesores y estudiantes.
-- Registro de asistencia por QR, WiFi del instituto y marcación manual.
-- Marcación manual de **presente** o **inasistencia** desde «Tomar asistencia».
-- Historial con filtros por materia, fechas y estudiante.
-- Exportación del historial a CSV.
-- Descarga de informes PDF para una materia o para el alumno que inició sesión.
-- Acceso según rol: administrador, profesor o alumno.
+- Gestión de **cursos, profesores, materias (con horarios) y alumnos**.
+- Tres roles con permisos distintos: **administrador**, **profesor** y **alumno**.
+- **Asistencia por WiFi del instituto**: el alumno marca presente desde su celular si está conectado a la red del instituto y hay clase de su curso en ese horario.
+- **Asistencia manual** por parte del profesor (presente o inasistencia), solo en sus propias materias.
+- **Un alumno = un celular**: evita que alguien marque presente por otro compañero.
+- Historial con filtros (materia, fechas, alumno), exportación a **CSV** y a **PDF**.
+- El alumno ve su propia asistencia y descarga su informe en PDF.
 
-## 2. Requisitos
+## 2. Qué puede hacer cada rol
 
-- PHP compatible con la versión utilizada por el hosting (se recomienda PHP 7.4 o superior).
+| Rol | Puede |
+|---|---|
+| **Administrador** | Gestionar cursos, profesores, materias y alumnos; configurar la red WiFi en Ajustes; liberar celulares; ver Historial y PDF. **No toma asistencia.** |
+| **Profesor** | Tomar asistencia de sus materias (presente / inasistencia), repetirla, ver Historial y PDF de sus materias. |
+| **Alumno** | Marcar presente por WiFi, ver sus asistencias y descargar su PDF. |
+
+## 3. Requisitos
+
+- PHP 7.4 o superior (el hosting actual usa PHP con MariaDB).
 - MySQL o MariaDB.
-- Apache o un hosting PHP.
-- Navegador actualizado.
-- Para instalación local: XAMPP.
+- Apache (o un hosting PHP como InfinityFree).
+- Para probar en la computadora: **XAMPP**.
 
-## 3. Instalación nueva con XAMPP
+## 4. Instalación nueva con XAMPP
 
-1. Descomprimir la carpeta del proyecto dentro de `C:\xampp\htdocs\`.
-2. Abrir el panel de XAMPP e iniciar **Apache** y **MySQL**.
-3. Entrar en `http://localhost/phpmyadmin`.
-4. Crear una base de datos llamada `sia` (codificación recomendada: `utf8mb4`).
-5. Seleccionar `sia` e importar `sql/sia.sql`.
-6. Abrir `api/config.php` y colocar los datos de conexión locales. En una instalación habitual de XAMPP son:
+1. Copiar la carpeta del proyecto en `C:\xampp\htdocs\`.
+2. Iniciar **Apache** y **MySQL** desde el panel de XAMPP.
+3. Entrar en `http://localhost/phpmyadmin` y crear una base llamada `sia` (cotejamiento `utf8mb4_general_ci`).
+4. Seleccionar `sia` → pestaña **Importar** → elegir `sql/sia.sql`.
+5. Revisar `api/config.php`. En XAMPP normalmente es:
 
    ```php
    const DB_HOST = 'localhost';
@@ -36,137 +45,106 @@ Sistema web para administrar cursos, materias, profesores y estudiantes, registr
    const DB_USER = 'root';
    const DB_PASS = '';
    ```
+6. Abrir `http://localhost/Sistema-de-Asistencia-2026-Arcumbral/login.html`.
 
-   No reemplazar las demás constantes del archivo; modificar únicamente los datos que correspondan a tu instalación.
-7. Abrir `http://localhost/Sistema-de-Asistencia-2026-Arcumbral/login.html`.
+Usuario administrador inicial: `admin`. Su contraseña inicial figura en la base de instalación y **hay que cambiarla en el primer ingreso**.
 
-La base de instalación incluye un usuario administrador inicial (`admin`). La contraseña inicial indicada por el proyecto es `contra123`; cambiarla al ingresar y no conservarla en producción.
+> ⚠️ `sql/sia.sql` es solo para instalación nueva: contiene `DROP TABLE` y **borra los datos** si se importa sobre una base en uso.
 
-## 4. Actualizar una instalación existente sin borrar datos
+## 5. Subir o actualizar en el hosting (InfinityFree)
 
-**No importes `sql/sia.sql` sobre una base de datos que ya contiene información.** Es el archivo único de instalación nueva e incluye instrucciones `DROP TABLE`; importarlo sobre una base en uso puede borrar tablas y datos.
+**Antes de empezar:** exportar la base desde phpMyAdmin (base → **Exportar** → **Continuar**).
 
-El archivo `sql/sia.sql` de esta versión ya incluye la columna `estado` (`PRESENTE`/`AUSENTE`) en la tabla `asistencias`. Por eso, una instalación nueva necesita importar solamente ese archivo y no requiere migraciones adicionales.
+1. Subir los archivos del proyecto a la carpeta `htdocs` con el File Manager o FileZilla, reemplazando los existentes.
+2. **No subir ni pisar `api/config.php`**: el del hosting tiene los datos reales de la base.
+3. Subir también `.htaccess` (archivo oculto que protege carpetas sensibles).
+4. No hace falta subir `.git`, `.gitignore`, `README.md` ni la carpeta `sql/`.
+5. Si se actualiza una instalación existente, ejecutar **una sola vez** `sql/actualizar_dispositivos.sql` en phpMyAdmin (pestaña **SQL**). No borra datos.
+6. Probar con **Ctrl + F5** para no ver archivos viejos guardados por el navegador.
 
-Para actualizar una instalación anterior que todavía no tiene la columna `estado`:
+Si aparece *"Error interno del servidor"* al iniciar sesión, casi siempre falta ejecutar `actualizar_dispositivos.sql` o hay un archivo viejo de `api/`.
 
-1. Hacer una copia de seguridad desde phpMyAdmin: seleccionar la base → **Exportar** → SQL → **Continuar**.
-2. Subir los archivos actualizados, conservando el `api/config.php` de esa instalación.
-3. Seleccionar la base de datos existente en phpMyAdmin y abrir la pestaña **SQL**.
-4. Ejecutar esta instrucción **una sola vez**, únicamente si la columna `estado` todavía no existe:
+## 6. Uso del sistema
 
-   ```sql
-   ALTER TABLE asistencias
-     ADD COLUMN estado ENUM('PRESENTE','AUSENTE') NOT NULL DEFAULT 'PRESENTE' AFTER metodo;
-   ```
+### Administrador (carga inicial)
 
-5. Comprobar que la tabla `asistencias` ahora tiene la columna `estado` y probar con datos de prueba.
+1. **Cursos**: año, división y carrera.
+2. **Profesores**: se crea su usuario con su DNI.
+3. **Materias**: curso, profesor y horarios (el sistema avisa si se pisan).
+4. **Alumnos**: código (DNI o legajo), nombre y curso. Se crea su usuario; la contraseña inicial es su código y el sistema le pide cambiarla.
+5. **Ajustes**: conectado al WiFi del instituto, presionar **Agregar mi IP actual** y **Guardar**.
 
-Los registros anteriores quedan como `PRESENTE` automáticamente. Si la columna ya existe, no ejecutes el `ALTER TABLE` nuevamente.
+Las listas de alumnos, materias, profesores y cursos se muestran ordenadas alfabéticamente.
 
-## 5. Cómo usar el sistema
+### Alumno: marcar presente
 
-### Administrador
-
-1. Iniciar sesión con la cuenta de administrador. ADMIN ....  contra123 
-2. Crear los cursos desde **Cursos** (año, división y carrera).
-3. Cargar los profesores desde **Profesores**.
-4. Crear las materias desde **Materias**, asociándolas a su curso, profesor y horarios.
-5. Cargar los alumnos desde **Alumnos**, asignándolos al curso correcto.
-6. Entregar a cada usuario sus credenciales iniciales y pedirle que cambie la contraseña.
-
-Al crear un profesor o alumno, el sistema genera su usuario con el DNI o código correspondiente. La contraseña inicial también se basa en ese identificador y el sistema solicita cambiarla.
+1. Conectarse al WiFi del instituto.
+2. Iniciar sesión y abrir **Mi asistencia**. Se registra el presente si hay una clase de su curso en ese momento (se acepta hasta 10 minutos antes del inicio y hasta el final de la clase).
+3. Si hay dos clases seguidas, tiene prioridad la que ya empezó.
 
 ### Profesor: tomar asistencia
 
-1. Entrar en **Tomar asistencia**.
-2. Elegir primero la **carrera**.
-3. Elegir la **materia**. La lista muestra los alumnos inscriptos en el curso de esa materia.
-4. Para cada alumno, elegir una de estas acciones:
-   - **Marcar presente**: registra su asistencia manual.
-   - **Marcar inasistencia**: registra que estuvo ausente en esa materia durante el día actual. El sistema pide confirmar la acción.
-5. Si el alumno ya tiene un registro para ese día y materia, se muestra el estado y no se ofrecen nuevamente los botones para evitar duplicados.
+1. Entrar en **Tomar asistencia**, elegir **carrera** y **materia**.
+2. Por cada alumno: **Marcar presente** o **Marcar inasistencia** (pide confirmación).
+3. **Quitar**: borra el registro de ese alumno de hoy para poder marcarlo de nuevo.
+4. **Volver a tomar asistencia de hoy**: borra todos los registros de hoy de esa materia (pide confirmación). Si el alumno tiene la página abierta con WiFi, puede volver a marcarse solo.
 
-La asistencia por WiFi o QR sigue funcionando. Si un alumno que tenía una inasistencia registrada luego marca su asistencia válida por WiFi/QR, el registro pasa a **PRESENTE**. Una marcación manual de presente también puede corregir una inasistencia previa.
+Hay un registro por alumno, materia y día; por eso se necesita *Quitar* o *Volver a tomar* para repetirlo.
 
-**Importante:** la inasistencia se registra por alumno, materia y fecha. Revisá que la materia seleccionada sea la correcta antes de confirmar.
+### Historial y PDF
 
-### Historial de asistencia
+1. Abrir **Historial**, elegir materia, fechas y opcionalmente un alumno, y presionar **Filtrar**.
+2. **CSV** descarga la tabla; **PDF** descarga `informe-asistencia.pdf` con presentes, inasistencias y porcentaje por alumno.
+3. El alumno descarga su propio PDF desde su pantalla.
 
-1. Abrir **Historial**.
-2. Seleccionar una materia o «Todas las materias» si la pantalla lo permite.
-3. Elegir las fechas **Desde** y **Hasta**.
-4. Opcionalmente, escribir el código o nombre del estudiante.
-5. Presionar **Filtrar**.
-6. La tabla muestra fecha, hora, alumno, materia, estado (presente o inasistencia) y método de registro.
-7. El botón **CSV** descarga los resultados filtrados para abrirlos en una planilla.
+## 7. Un alumno = un celular
 
-### Cómo descargar el PDF de asistencia (administrador o profesor)
+- La primera vez que un alumno marca presente por WiFi, su celular queda **vinculado** a su cuenta.
+- Un celular vinculado **no puede iniciar sesión con la cuenta de otro alumno**.
+- Un mismo celular no puede entrar con **dos cuentas de alumno distintas en 24 horas**.
+- Una cuenta vinculada **no puede marcar presente desde otro celular** (sí puede ver su panel y bajar su PDF).
+- Si el alumno cambia de celular o el vínculo es erróneo: el administrador va a **Alumnos → Liberar celular**.
 
-1. Entrar en **Historial de Asistencia**.
-2. Seleccionar la **materia** que se desea informar.
-3. Elegir el rango de fechas en **Desde** y **Hasta**.
-4. Presionar el botón **PDF**.
-5. El navegador descargará un archivo llamado `informe-asistencia.pdf`. Si no se descarga automáticamente, revisar la carpeta **Descargas** o permitir las descargas del sitio.
+**Limitaciones:** el sistema identifica el celular con una cookie del navegador, **no con la MAC** (una página web no puede leer la MAC). Usar modo incógnito o borrar los datos del navegador cuenta como celular nuevo. Detiene la trampa común entre compañeros, no a alguien con conocimientos técnicos. Se recomienda que cada alumno cambie su contraseña en el primer ingreso.
 
-El PDF de la materia incluye el curso, el período, la cantidad de clases registradas y una tabla por alumno con presentes, inasistencias y porcentaje de asistencia.
+**Reiniciar vínculos (por ejemplo, después de pruebas):** en phpMyAdmin → SQL:
 
-### Cómo descargar el PDF como alumno
+```sql
+DELETE FROM dispositivos;
+DELETE FROM dispositivo_logins;
+```
 
-1. Iniciar sesión con la cuenta de alumno.
-2. En la pantalla del alumno, seleccionar las fechas **Desde** y **Hasta**.
-3. Presionar **PDF**.
-4. Se descargará el informe personal con el resumen por materia, incluyendo presentes, inasistencias, clases registradas y porcentaje de asistencia.
-
-## 6. Asistencia por WiFi
-
-Para que el registro automático funcione:
-
-- El administrador debe configurar la IP pública o los rangos autorizados de la red del instituto en **Ajustes**.
-- El estudiante debe conectarse a la red WiFi del instituto.
-- La materia debe tener horarios configurados y debe estar dentro del horario habilitado.
-- En Android, si el sistema identifica el equipo mediante MAC, puede ser necesario usar la MAC del dispositivo en vez de una MAC aleatoria, según la configuración implementada.
-
-La conexión a la red y la existencia de una clase en ese horario son condiciones distintas: estar conectado no significa que haya una materia activa en ese momento.
-
-## 7. Instalación o actualización en hosting
-
-**Instalación nueva:** crear una base MySQL vacía desde el panel del hosting e importar únicamente `sql/sia.sql`. Ese archivo ya contiene todas las tablas y el campo `estado` para presentes e inasistencias. Luego configurar `api/config.php` con los datos de conexión del hosting.
-
-**Instalación existente:** no importar `sql/sia.sql`, porque puede eliminar tablas y datos. Hacer una copia de seguridad y seguir la actualización puntual de la sección 4. Conservar el `api/config.php` que ya funciona en ese hosting.
-
-Finalmente, probar el inicio de sesión, la toma de asistencia, el historial y la descarga PDF.
+No borra alumnos ni contraseñas.
 
 ## 8. Copias de seguridad y seguridad
 
-- Exportar periódicamente la base de datos desde phpMyAdmin.
-- Guardar una copia de los archivos del sitio antes de actualizarlos.
-- Cambiar las contraseñas iniciales.
-- No publicar `api/config.php` ni compartir credenciales.
-- No subir copias de la base de datos con información personal a repositorios públicos.
-- Probar las modificaciones con datos de prueba antes de utilizarlas en clases reales.
+- Exportar la base desde phpMyAdmin periódicamente.
+- Guardar una copia de los archivos antes de actualizar.
+- Cambiar las contraseñas iniciales (incluida la del administrador).
+- **No subir `api/config.php` al repositorio** (está en `.gitignore`) ni compartir credenciales.
+- No subir a repositorios públicos copias de la base con datos personales de alumnos.
+- Probar los cambios con datos de prueba antes de usarlos en clase.
 
-## 9. Estructura principal
+## 9. Estructura
 
 ```text
 Sistema-de-Asistencia-2026-Arcumbral/
-├── agente/
-├── api/
-├── css/
-├── js/
-├── lib/
-├── public/
+├── api/            Backend PHP (login, asistencia, CRUD, PDF, ajustes)
+├── css/            Estilos
+├── js/             Lógica de cada pantalla
+├── lib/fpdf19/     Librería para generar PDF
 ├── sql/
-│   └── sia.sql
-├── asistencia.html
-├── historial.html
-├── alumno.html
-├── README.md
-└── ...
+│   ├── sia.sql                      Instalación nueva (borra datos)
+│   └── actualizar_dispositivos.sql  Actualización sin borrar datos
+├── index.html, login.html, alumno.html, asistencia.html,
+│   historial.html, registro.html, cursos.html, materias.html,
+│   profesores.html, ajustes.html
+├── .htaccess
+└── README.md
 ```
 
 ## Repositorio
 
 https://github.com/Franyur95/Sistema-de-Asistencia-2026-Arcumbral
 
-**Sistema de Asistencia ARCUMBRAL**
+**Sistema de Asistencia ARCUMBRAL – I.E.S. N° 11, Jujuy**

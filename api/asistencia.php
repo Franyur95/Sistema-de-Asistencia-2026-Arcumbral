@@ -101,7 +101,11 @@ if ($a === 'mias') {
   $st = $pdo->prepare('SELECT a.fecha, m.nombre AS materia, a.metodo, a.estado FROM asistencias a
                        JOIN materias m ON m.id = a.materia_id WHERE a.codigo = ? ORDER BY a.fecha DESC LIMIT 15');
   $st->execute([$e['codigo']]);
-  out(['codigo' => $e['codigo'], 'nombre' => $e['nombre'], 'mac' => $e['mac'],
+  $sd = $pdo->prepare('SELECT token_hash FROM dispositivos WHERE codigo = ?');
+  $sd->execute([$e['codigo']]);
+  $vinc = $sd->fetchColumn();
+  $dispositivo = $vinc === false ? 'sin_vincular' : (hash_equals($vinc, hash('sha256', token_dispositivo())) ? 'este' : 'otro');
+  out(['codigo' => $e['codigo'], 'nombre' => $e['nombre'], 'mac' => $e['mac'], 'dispositivo' => $dispositivo,
        'en_red' => ip_permitida(), 'materia_actual' => $act['nombre'] ?? null,
        'resumen' => $resumen, 'ultimos' => $st->fetchAll()]);
 }
@@ -113,6 +117,8 @@ if ($a === 'wifi') {
   if (!ip_permitida()) out(['error' => 'No estás conectado a la red WiFi del instituto.'], 403);
   $m = materia_actual((int)$e['curso_id']);
   if (!$m) out(['error' => 'No hay una clase en este momento para tu curso.'], 409);
+  $err = verificar_dispositivo($e['codigo'], true);   // vincula el celular la primera vez
+  if ($err) out(['error' => $err], 403);
   out(['estado' => registrar($e['codigo'], (int)$m['id'], 'WiFi'), 'materia' => $m['nombre']]);
 }
 out(['error' => 'Acción inválida'], 400);

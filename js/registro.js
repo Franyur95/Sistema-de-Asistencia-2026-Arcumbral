@@ -10,6 +10,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!b) return;
     if (b.dataset.edit) editar(b.dataset.edit);
     if (b.dataset.del) eliminar(b.dataset.del);
+    if (b.dataset.liberar && confirm('¿Liberar el celular de este alumno? Podrá vincular otro la próxima vez que marque presente.')) {
+      try { await DB.liberarDispositivo(b.dataset.liberar); await listar(); } catch (err) { alert(err.message); }
+    }
     if (b.dataset.reset && confirm('¿Reiniciar contraseña? Pasará a ser su código.')) {
       try { await DB.resetClave('estudiantes', b.dataset.reset); alert('Listo.'); } catch (err) { alert(err.message); }
     }
@@ -75,9 +78,11 @@ async function listar() {
   $('listaEstudiantes').innerHTML = estudiantes.length ? estudiantes.map(e => `
     <div class="item">
       <div><strong>${esc(e.codigo)}</strong> - ${esc(e.nombre)}<br>
-      <small>${esc(cursoTexto(e))} • ${e.mac ? '📶 MAC: ' + esc(e.mac) : 'sin MAC registrada'}</small></div>
+      <small>${esc(cursoTexto(e))} • ${e.mac ? '📶 MAC: ' + esc(e.mac) : 'sin MAC registrada'}<br>
+      ${e.dispositivo_desde ? '📱 Celular vinculado desde ' + esc(e.dispositivo_desde.slice(0, 16)) : '📱 Sin celular vinculado (se vincula al marcar presente)'}</small></div>
       <div><button data-edit="${esc(e.codigo)}">Editar</button>
       <button class="btn-gris" data-reset="${esc(e.codigo)}">Reiniciar clave</button>
+      ${e.dispositivo_desde ? `<button class="btn-gris" data-liberar="${esc(e.codigo)}">Liberar celular</button>` : ''}
       <button class="btn-rojo" data-del="${esc(e.codigo)}">Eliminar</button></div>
     </div>`).join('') : '<p>No hay alumnos registrados.</p>';
 }

@@ -44,7 +44,7 @@ async function listar() {
         <div>${presente
           ? '<span class="badge ok">Presente</span>'
           : ausente
-            ? '<span class="badge err">Ausente</span> <button class="btn-verde" data-marcar="${esc(a.codigo)}">Corregir a presente</button>'
+            ? `<span class="badge err">Ausente</span> <button class="btn-verde" data-marcar="${esc(a.codigo)}">Corregir a presente</button>`
             : `<button class="btn-verde" data-marcar="${esc(a.codigo)}">Marcar presente</button>
                <button class="btn-rojo" data-ausente="${esc(a.codigo)}">Marcar inasistencia</button>`}</div>
       </div>`;

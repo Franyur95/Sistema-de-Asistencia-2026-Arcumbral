@@ -13,6 +13,9 @@ async function cargar(auto) {
   $('redEstado').textContent = d.en_red ? '✅ Conectado' : '❌ Fuera de la red';
   $('redEstado').className = 'badge ' + (d.en_red ? 'ok' : 'err');
   $('claseActual').textContent = d.materia_actual || 'ninguna';
+  const DISP = { este: ['✅ Vinculado a este celular', 'ok'], sin_vincular: ['⏳ Se vinculará al marcar presente', ''], otro: ['❌ Tu cuenta usa otro celular', 'err'] }[d.dispositivo];
+  $('dispEstado').textContent = DISP[0];
+  $('dispEstado').className = 'badge ' + DISP[1];
   $('macEstado').textContent = d.mac || 'no registrado (pedile al administrador que cargue tu MAC)';
   $('resumen').innerHTML = d.resumen.length ? `<table><thead><tr><th>Materia</th><th>Presentes</th><th>Inasistencias</th><th>Clases</th></tr></thead><tbody>` +
     d.resumen.map(r => `<tr><td>${esc(r.materia)}</td><td>${r.presentes}</td><td>${r.ausentes || 0}</td><td>${r.clases}</td></tr>`).join('') + '</tbody></table>' : '<p>Sin materias.</p>';
@@ -27,5 +30,10 @@ async function marcar(silencioso) {
     const r = await api('api/asistencia.php?accion=wifi', {});
     if (!silencioso || r.estado === 'registrada') alert(r.estado === 'registrada' ? `✅ Presente en ${r.materia}` : 'Ya estabas registrado hoy.');
     cargar(false);
-  } catch (e) { if (!silencioso) alert(e.message); }
+    $('aviso').classList.add('hidden');
+  } catch (e) {
+    if (!silencioso) alert(e.message);
+    $('aviso').textContent = e.message;   // el error queda visible aunque el intento haya sido automático
+    $('aviso').classList.toggle('hidden', !/celular|dispositivo/i.test(e.message));
+  }
 }

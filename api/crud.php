@@ -10,7 +10,9 @@ $pk = $T[$t];
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
   $u = need(['admin', 'profesor']);
   if ($u['rol'] === 'admin') {
-    $st = $pdo->query("SELECT * FROM $t");
+    $st = $pdo->query($t === 'estudiantes'
+      ? 'SELECT e.*, d.creado AS dispositivo_desde FROM estudiantes e LEFT JOIN dispositivos d ON d.codigo = e.codigo'
+      : "SELECT * FROM $t");
   } else {
     $sub = 'SELECT curso_id FROM materias WHERE profesor_id = ?';
     $sql = [
@@ -47,6 +49,11 @@ if ($accion === 'reset_clave') {
   if (!$us) out(['error' => 'Ese registro no tiene usuario'], 404);
   $pdo->prepare('UPDATE usuarios SET clave_hash = ?, cambiar_clave = 1 WHERE usuario = ?')
       ->execute([password_hash($us, PASSWORD_DEFAULT), $us]);   // clave = su usuario (DNI/código)
+  out(['ok' => true]);
+}
+if ($accion === 'liberar_dispositivo') {   // el alumno cambió de celular o hubo un vínculo equivocado
+  if ($t !== 'estudiantes') out(['error' => 'No aplica'], 400);
+  $pdo->prepare('DELETE FROM dispositivos WHERE codigo = ?')->execute([$id]);
   out(['ok' => true]);
 }
 if ($accion !== 'guardar') out(['error' => 'Acción inválida'], 400);
